@@ -192,6 +192,12 @@ equals(TEMPLATE, app) {
         unix:LIBS += -llzma
         win32:LIBS += -llzma
     }
+    !isEmpty(IFW_ZSTD_LIBRARY) {
+        LIBS += $$IFW_ZSTD_LIBRARY
+    } else {
+        unix:LIBS += -lzstd
+        win32:LIBS += -lzstd
+    }
     # libarchive uses BCryptGenRandom() on Windows
     msvc:LIBS += -lbcrypt
     macos {

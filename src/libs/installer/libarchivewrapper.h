@@ -36,6 +36,7 @@ public:
     bool isSupported() override;
 
     void setCompressionLevel(const AbstractArchive::CompressionLevel level) override;
+    void setCompressionAlgorithm(const AbstractArchive::CompressionAlgorithm algorithm) override;
 
 public Q_SLOTS:
     void cancel() override;

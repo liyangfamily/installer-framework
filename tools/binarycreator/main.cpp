@@ -11,7 +11,6 @@
 #include <globals.h>
 
 #include <QtCore/QDebug>
-#include <QMetaEnum>
 
 #include <iostream>
 
@@ -64,8 +63,11 @@ static void printUsage()
     std::cout << "  --af|--archive-format " << archiveFormats << std::endl;
     std::cout << "                            Set the format used when packaging new component data archives. If" << std::endl;
     std::cout << "                            you omit this option the 7z format will be used as a default." << std::endl;
-    std::cout << "  --ac|--compression 0,1,3,5,7,9" << std::endl;
+    std::cout << "  --ac|--compression 0-22" << std::endl;
     std::cout << "                            Sets the compression level used when packaging new data archives." << std::endl;
+    std::cout << "                            0 disables compression; 22 is the highest supported zstd level." << std::endl;
+    std::cout << "  --aa|--compression-algorithm default|copy|deflate|bzip2|lzma|lzma1|lzma2|xz|zstd" << std::endl;
+    std::cout << "                            Sets the compression algorithm used when packaging new data archives." << std::endl;
     std::cout << std::endl;
     std::cout << "Packages are to be found in the current working directory and get listed as "
         "their names" << std::endl << std::endl;
@@ -113,6 +115,7 @@ int main(int argc, char **argv)
     QInstaller::init();
 
     QInstallerTools::BinaryCreatorArgs parsedArgs;
+    int compressionValue = -1;
 
     parsedArgs.templateBinary = QLatin1String("installerbase");
     QString suffix;
@@ -197,19 +200,27 @@ int main(int argc, char **argv)
             if (it == args.end())
                 return printErrorAndUsageAndExit(QString::fromLatin1("Error: Archive format parameter missing argument."));
             parsedArgs.archiveSuffix = *it;
+        } else if (*it == QLatin1String("--aa") || *it == QLatin1String("--compression-algorithm")) {
+            ++it;
+            if (it == args.end()) {
+                return printErrorAndUsageAndExit(QString::fromLatin1(
+                    "Error: Compression algorithm parameter missing argument"));
+            }
+            if (!AbstractArchive::parseCompressionAlgorithm(*it, &parsedArgs.compressionAlgorithm)) {
+                return printErrorAndUsageAndExit(QString::fromLatin1(
+                    "Error: Unknown compression algorithm \"%1\".").arg(*it));
+            }
         } else if (*it == QLatin1String("--ac") || *it == QLatin1String("--compression")) {
             ++it;
             if (it == args.end())
                 return printErrorAndUsageAndExit(QString::fromLatin1("Error: Compression parameter missing argument"));
 
             bool ok = false;
-            QMetaEnum levels = QMetaEnum::fromType<AbstractArchive::CompressionLevel>();
-            const int value = it->toInt(&ok);
-            if (!ok || !levels.valueToKey(value)) {
+            compressionValue = it->toInt(&ok);
+            if (!ok || compressionValue < 0) {
                 return printErrorAndUsageAndExit(QString::fromLatin1(
-                    "Error: Unknown compression level \"%1\".").arg(value));
+                    "Error: Unknown compression level \"%1\".").arg(*it));
             }
-            parsedArgs.compression = static_cast<AbstractArchive::CompressionLevel>(value);
 #ifdef Q_OS_MACOS
         } else if (*it == QLatin1String("--mt") || *it == QLatin1String("--create-maintenancetool")) {
             parsedArgs.createMaintenanceTool = true;
@@ -232,6 +243,15 @@ int main(int argc, char **argv)
                     .arg(*it));
             }
         }
+    }
+
+    if (compressionValue >= 0) {
+        const int maxLevel = AbstractArchive::maximumCompressionLevel(parsedArgs.compressionAlgorithm);
+        if (compressionValue > maxLevel) {
+            return printErrorAndUsageAndExit(QString::fromLatin1(
+                "Error: Unknown compression level \"%1\".").arg(compressionValue));
+        }
+        parsedArgs.compression = static_cast<AbstractArchive::CompressionLevel>(compressionValue);
     }
 
     QString errorMsg;

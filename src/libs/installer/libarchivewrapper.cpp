@@ -156,6 +156,11 @@ void LibArchiveWrapper::setCompressionLevel(const CompressionLevel level)
     d->setCompressionLevel(level);
 }
 
+void LibArchiveWrapper::setCompressionAlgorithm(const CompressionAlgorithm algorithm)
+{
+    d->setCompressionAlgorithm(algorithm);
+}
+
 /*!
     Cancels the extract operation in progress.
 

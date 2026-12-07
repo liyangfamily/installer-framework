@@ -115,6 +115,7 @@ namespace QInstaller {
 AbstractArchive::AbstractArchive(QObject *parent)
     : QObject(parent)
     , m_compressionLevel(CompressionLevel::Normal)
+    , m_compressionAlgorithm(CompressionAlgorithm::Default)
 {
 }
 
@@ -142,6 +143,14 @@ void AbstractArchive::setCompressionLevel(const CompressionLevel level)
 }
 
 /*!
+    Sets the compression algorithm for new archives to \a algorithm.
+*/
+void AbstractArchive::setCompressionAlgorithm(const CompressionAlgorithm algorithm)
+{
+    m_compressionAlgorithm = algorithm;
+}
+
+/*!
     Sets a human-readable description of the current \a error.
 */
 void AbstractArchive::setErrorString(const QString &error)
@@ -155,6 +164,73 @@ void AbstractArchive::setErrorString(const QString &error)
 AbstractArchive::CompressionLevel AbstractArchive::compressionLevel() const
 {
     return m_compressionLevel;
+}
+
+/*!
+    Returns the current compression algorithm.
+*/
+AbstractArchive::CompressionAlgorithm AbstractArchive::compressionAlgorithm() const
+{
+    return m_compressionAlgorithm;
+}
+
+int AbstractArchive::maximumCompressionLevel(CompressionAlgorithm algorithm)
+{
+    return algorithm == CompressionAlgorithm::Zstd ? MaximumZstd : Ultra;
+}
+
+bool AbstractArchive::parseCompressionAlgorithm(const QString &name, CompressionAlgorithm *algorithm)
+{
+    if (!algorithm)
+        return false;
+
+    const QString key = name.toLower();
+    if (key == QLatin1String("default"))
+        *algorithm = CompressionAlgorithm::Default;
+    else if (key == QLatin1String("copy"))
+        *algorithm = CompressionAlgorithm::Copy;
+    else if (key == QLatin1String("deflate"))
+        *algorithm = CompressionAlgorithm::Deflate;
+    else if (key == QLatin1String("bzip2"))
+        *algorithm = CompressionAlgorithm::BZip2;
+    else if (key == QLatin1String("lzma"))
+        *algorithm = CompressionAlgorithm::Lzma;
+    else if (key == QLatin1String("lzma1"))
+        *algorithm = CompressionAlgorithm::Lzma1;
+    else if (key == QLatin1String("lzma2"))
+        *algorithm = CompressionAlgorithm::Lzma2;
+    else if (key == QLatin1String("xz"))
+        *algorithm = CompressionAlgorithm::Xz;
+    else if (key == QLatin1String("zstd"))
+        *algorithm = CompressionAlgorithm::Zstd;
+    else
+        return false;
+
+    return true;
+}
+
+QByteArray AbstractArchive::compressionAlgorithmOptionValue(CompressionAlgorithm algorithm)
+{
+    switch (algorithm) {
+    case CompressionAlgorithm::Copy:
+        return QByteArrayLiteral("copy");
+    case CompressionAlgorithm::Deflate:
+        return QByteArrayLiteral("deflate");
+    case CompressionAlgorithm::BZip2:
+        return QByteArrayLiteral("bzip2");
+    case CompressionAlgorithm::Lzma:
+    case CompressionAlgorithm::Lzma1:
+        return QByteArrayLiteral("lzma1");
+    case CompressionAlgorithm::Lzma2:
+        return QByteArrayLiteral("lzma2");
+    case CompressionAlgorithm::Xz:
+        return QByteArrayLiteral("xz");
+    case CompressionAlgorithm::Zstd:
+        return QByteArrayLiteral("zstd");
+    case CompressionAlgorithm::Default:
+        break;
+    }
+    return QByteArray();
 }
 
 /*!

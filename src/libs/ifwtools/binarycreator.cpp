@@ -812,7 +812,7 @@ int QInstallerTools::createBinary(BinaryCreatorArgs args, QString &argumentError
             //    must happen before copying meta data because files will be compressed if
             //    needed and meta data generation relies on this
             copyComponentData(args.packagesDirectories, tmpRepoDir, &preparedPackages,
-                args.archiveSuffix, args.compression);
+                args.archiveSuffix, args.compression, args.compressionAlgorithm);
             // 2.3; add to common vector
             packages.append(preparedPackages);
         }

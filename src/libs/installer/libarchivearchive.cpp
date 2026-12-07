@@ -928,6 +928,7 @@ void LibArchiveArchive::configureReader(archive *archive)
     archive_read_support_filter_bzip2(archive);
     archive_read_support_filter_gzip(archive);
     archive_read_support_filter_xz(archive);
+    archive_read_support_filter_zstd(archive);
 
     archive_read_support_format_tar(archive);
     archive_read_support_format_zip(archive);
@@ -947,16 +948,26 @@ void LibArchiveArchive::configureWriter(archive *archive)
         archive_write_set_format_filter_by_ext(archive, fileName.toUtf8());
     }
 
-    const QByteArray charset = "hdrcharset=UTF-8";
     // not checked as this is ignored on some archive formats like 7z
-    archive_write_set_options(archive, charset);
+    archive_write_set_options(archive, "hdrcharset=UTF-8");
 
-    if (compressionLevel() == CompressionLevel::Normal)
+    const QByteArray algorithm = compressionAlgorithmOptionValue(compressionAlgorithm());
+    if (!algorithm.isEmpty()) {
+        const QByteArray compression = QByteArrayLiteral("compression=") + algorithm;
+        if (archive_write_set_options(archive, compression.constData())) {
+            qCWarning(QInstaller::lcInstallerInstallLog) << "Could not set option" << compression
+                << "for archive" << m_data->file.fileName() << ":" << errorStringWithCode(archive);
+        }
+    }
+
+    const bool keepDefaultLevel = compressionAlgorithm() == CompressionAlgorithm::Default
+        && compressionLevel() == CompressionLevel::Normal;
+    if (keepDefaultLevel)
         return;
 
-    const QByteArray compression = "compression-level=" + QString::number(compressionLevel()).toLatin1();
-    if (archive_write_set_options(archive, compression.constData())) { // not fatal
-        qCWarning(QInstaller::lcInstallerInstallLog) << "Could not set option" << compression
+    const QByteArray level = "compression-level=" + QByteArray::number(int(compressionLevel()));
+    if (archive_write_set_options(archive, level.constData())) {
+        qCWarning(QInstaller::lcInstallerInstallLog) << "Could not set option" << level
             << "for archive" << m_data->file.fileName() << ":" << errorStringWithCode(archive);
     }
 }

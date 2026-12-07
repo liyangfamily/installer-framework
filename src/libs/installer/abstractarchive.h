@@ -54,9 +54,23 @@ public:
         Fast = 3,
         Normal = 5,
         Maximum = 7,
-        Ultra = 9
+        Ultra = 9,
+        MaximumZstd = 22
     };
     Q_ENUM(CompressionLevel)
+
+    enum CompressionAlgorithm {
+        Default = 0,
+        Copy,
+        Deflate,
+        BZip2,
+        Lzma,
+        Lzma1,
+        Lzma2,
+        Xz,
+        Zstd
+    };
+    Q_ENUM(CompressionAlgorithm)
 
     explicit AbstractArchive(QObject *parent = nullptr);
     virtual ~AbstractArchive() = 0;
@@ -74,6 +88,11 @@ public:
     virtual bool isSupported() = 0;
 
     virtual void setCompressionLevel(const CompressionLevel level);
+    virtual void setCompressionAlgorithm(const CompressionAlgorithm algorithm);
+
+    static int maximumCompressionLevel(CompressionAlgorithm algorithm);
+    static bool parseCompressionAlgorithm(const QString &name, CompressionAlgorithm *algorithm);
+    static QByteArray compressionAlgorithmOptionValue(CompressionAlgorithm algorithm);
 
 Q_SIGNALS:
     void currentEntryChanged(const QString &filename);
@@ -85,10 +104,12 @@ public Q_SLOTS:
 protected:
     void setErrorString(const QString &error);
     CompressionLevel compressionLevel() const;
+    CompressionAlgorithm compressionAlgorithm() const;
 
 private:
     QString m_error;
     CompressionLevel m_compressionLevel;
+    CompressionAlgorithm m_compressionAlgorithm;
 };
 
 INSTALLER_EXPORT QDataStream &operator>>(QDataStream &istream, ArchiveEntry &entry);

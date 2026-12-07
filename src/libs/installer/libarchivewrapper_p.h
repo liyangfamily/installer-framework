@@ -37,6 +37,7 @@ public:
     bool isSupported();
 
     void setCompressionLevel(const AbstractArchive::CompressionLevel level);
+    void setCompressionAlgorithm(const AbstractArchive::CompressionAlgorithm algorithm);
 
 Q_SIGNALS:
     void currentEntryChanged(const QString &filename);

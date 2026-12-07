@@ -769,7 +769,7 @@ typedef uint64_t uintmax_t;
 #define HAVE_LIBZ 1
 
 /* Define to 1 if you have the `zstd' library (-lzstd). */
-/* #undef HAVE_LIBZSTD */
+#define HAVE_LIBZSTD 1
 
 /* Define to 1 if you have the <limits.h> header file. */
 #define HAVE_LIMITS_H 1
@@ -1257,7 +1257,13 @@ typedef uint64_t uintmax_t;
 #define HAVE_ZLIB_H 1
 
 /* Define to 1 if you have the <zstd.h> header file. */
-/* #undef HAVE_ZSTD_H */
+#define HAVE_ZSTD_H 1
+
+/* Define to 1 if zstd provides ZSTD_compressStream. */
+#define HAVE_ZSTD_compressStream 1
+
+/* Define to 1 if zstd provides ZSTD_minCLevel. */
+#define HAVE_ZSTD_minCLevel 1
 
 /* Define to 1 if you have the `_ctime64_s' function. */
 /* #undef HAVE__CTIME64_S */

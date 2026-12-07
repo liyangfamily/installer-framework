@@ -28,6 +28,7 @@ struct Input
 };
 
 typedef QInstaller::AbstractArchive::CompressionLevel Compression;
+typedef QInstaller::AbstractArchive::CompressionAlgorithm CompressionAlgorithm;
 
 struct IFWTOOLS_EXPORT BinaryCreatorArgs
 {
@@ -38,6 +39,7 @@ struct IFWTOOLS_EXPORT BinaryCreatorArgs
     QStringList repositoryDirectories;
     QString archiveSuffix = QLatin1String("7z");
     Compression compression = Compression::Normal;
+    CompressionAlgorithm compressionAlgorithm = CompressionAlgorithm::Default;
     bool onlineOnly = false;
     bool offlineOnly = false;
     bool hybridInstaller = false;

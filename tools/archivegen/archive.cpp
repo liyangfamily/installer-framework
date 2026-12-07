@@ -10,7 +10,6 @@
 #include <QCoreApplication>
 #include <QCommandLineParser>
 #include <QDir>
-#include <QMetaEnum>
 
 #include <iostream>
 
@@ -38,19 +37,23 @@ int main(int argc, char *argv[])
         const QCommandLineOption compression = QCommandLineOption(QStringList()
             << QLatin1String("c") << QLatin1String("compression"),
             QCoreApplication::translate("archivegen",
-                "0 (No compression)\n"
-                "1 (Fastest compressing)\n"
-                "3 (Fast compressing)\n"
-                "5 (Normal compressing)\n"
-                "7 (Maximum compressing)\n"
-                "9 (Ultra compressing)\n"
-                "Defaults to 5 (Normal compression).\n"
-                "Note: some formats do not support all the possible values, "
-                "for example bzip2 compression only supports values from 1 to 9."
-            ), QLatin1String("5"), QLatin1String("5"));
+                "0-22 (0 = no compression, 5 = IFW default, 22 = highest supported zstd "
+                "level).\n"
+                "Defaults to 5.\n"
+                "Note: some formats do not support all the possible values, for example "
+                "bzip2 compression only supports values from 1 to 9."
+            ), QLatin1String("level"), QLatin1String("5"));
+        const QCommandLineOption compressionAlgorithm = QCommandLineOption(QStringList()
+            << QLatin1String("a") << QLatin1String("compression-algorithm"),
+            QCoreApplication::translate("archivegen",
+                "default|copy|deflate|bzip2|lzma|lzma1|lzma2|xz|zstd\n"
+                "Compression algorithm for the archive. Defaults to the format "
+                "specific backend default."
+            ), QLatin1String("algorithm"), QLatin1String("default"));
 
         parser.addOption(format);
         parser.addOption(compression);
+        parser.addOption(compressionAlgorithm);
         parser.addPositionalArgument(QLatin1String("archive"),
             QCoreApplication::translate("archivegen", "Compressed archive to create."));
         parser.addPositionalArgument(QLatin1String("sources"),
@@ -74,15 +77,22 @@ int main(int argc, char *argv[])
             return EXIT_FAILURE;
         }
 
+        AbstractArchive::CompressionAlgorithm algorithm = AbstractArchive::Default;
+        if (!AbstractArchive::parseCompressionAlgorithm(parser.value(compressionAlgorithm), &algorithm)) {
+            throw QInstaller::Error(QCoreApplication::translate("archivegen",
+                "Unknown compression algorithm \"%1\". See 'archivgen --help'.")
+                .arg(parser.value(compressionAlgorithm)));
+        }
+
         bool ok = false;
-        QMetaEnum levels = QMetaEnum::fromType<AbstractArchive::CompressionLevel>();
         const int value = parser.value(compression).toInt(&ok);
-        if (!ok || !levels.valueToKey(value)) {
+        const int maxLevel = AbstractArchive::maximumCompressionLevel(algorithm);
+        if (!ok || value < 0 || value > maxLevel) {
             throw QInstaller::Error(QCoreApplication::translate("archivegen",
                 "Unknown compression level \"%1\". See 'archivgen --help'.").arg(value));
         }
+
         QString archiveFilename = args[0];
-        // Check if filename already has a supported suffix
         if (!ArchiveFactory::isSupportedType(archiveFilename))
              archiveFilename += QLatin1Char('.') + parser.value(format);
 
@@ -91,6 +101,7 @@ int main(int argc, char *argv[])
             throw QInstaller::Error(QString::fromLatin1("Could not create handler "
                 "object for archive \"%1\": \"%2\".").arg(archiveFilename, QLatin1String(Q_FUNC_INFO)));
         }
+        archive->setCompressionAlgorithm(algorithm);
         archive->setCompressionLevel(AbstractArchive::CompressionLevel(value));
         if (archive->open(QIODevice::WriteOnly) && archive->create(args.mid(1)))
             return EXIT_SUCCESS;

@@ -189,6 +189,11 @@ void LibArchiveWrapperPrivate::setCompressionLevel(const AbstractArchive::Compre
     m_archive.setCompressionLevel(level);
 }
 
+void LibArchiveWrapperPrivate::setCompressionAlgorithm(const AbstractArchive::CompressionAlgorithm algorithm)
+{
+    m_archive.setCompressionAlgorithm(algorithm);
+}
+
 /*!
     Cancels the extract operation in progress.
 
