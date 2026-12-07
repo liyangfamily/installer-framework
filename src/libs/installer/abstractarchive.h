@@ -8,6 +8,7 @@
 
 #include "installer_global.h"
 
+#include <QByteArray>
 #include <QFile>
 #include <QDateTime>
 #include <QDataStream>
